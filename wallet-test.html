@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>钱包检测测试</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 800px;
+      margin: 0 auto;
+      padding: 20px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      min-height: 100vh;
+    }
+
+    .container {
+      background: rgba(255, 255, 255, 0.1);
+      padding: 30px;
+      border-radius: 15px;
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+
+    .wallet-info {
+      background: rgba(255, 255, 255, 0.1);
+      padding: 20px;
+      border-radius: 10px;
+      margin: 20px 0;
+    }
+
+    .wallet-badge {
+      display: inline-block;
+      padding: 4px 8px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      border-radius: 6px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      margin-left: 8px;
+    }
+
+    button {
+      background: rgba(255, 255, 255, 0.2);
+      color: white;
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      padding: 10px 20px;
+      border-radius: 8px;
+      cursor: pointer;
+      margin: 5px;
+    }
+
+    button:hover {
+      background: rgba(255, 255, 255, 0.3);
+    }
+
+    .status {
+      margin: 10px 0;
+      padding: 10px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.1);
+    }
+  </style>
+</head>
+
+<body>
+  <div class="container">
+    <h1>🔗 钱包检测测试</h1>
+    <p>此页面用于测试钱包检测功能，验证是否优先使用 Rabby 钱包</p>
+
+    <div class="wallet-info">
+      <h3>钱包检测结果</h3>
+      <div id="wallet-status" class="status">
+        正在检测钱包...
+      </div>
+      <button onclick="detectWallet()">重新检测钱包</button>
+      <button onclick="connectWallet()">连接钱包</button>
+    </div>
+
+    <div class="wallet-info">
+      <h3>检测到的钱包信息</h3>
+      <div id="wallet-details"></div>
+    </div>
+
+    <div class="wallet-info">
+      <h3>连接状态</h3>
+      <div id="connection-status"></div>
+    </div>
+  </div>
+
+  <script>
+    // 钱包类型枚举
+    const WalletType = {
+      RABBY: 'rabby',
+      METAMASK: 'metamask',
+      OTHER: 'other'
+    };
+
+    // 检测钱包类型
+    function detectWalletType() {
+      if (!window.ethereum) {
+        return WalletType.OTHER;
+      }
+
+      // 优先检测 Rabby 钱包
+      if (window.ethereum.isRabby) {
+        return WalletType.RABBY;
+      }
+
+      // 检测 MetaMask
+      if (window.ethereum.isMetaMask) {
+        return WalletType.METAMASK;
+      }
+
+      return WalletType.OTHER;
+    }
+
+    // 获取钱包信息
+    function getWalletInfo() {
+      const walletType = detectWalletType();
+
+      switch (walletType) {
+        case WalletType.RABBY:
+          return { type: WalletType.RABBY, name: 'Rabby', priority: '✨ 优先使用' };
+        case WalletType.METAMASK:
+          return { type: WalletType.METAMASK, name: 'MetaMask', priority: '' };
+        default:
+          return { type: WalletType.OTHER, name: '其他钱包', priority: '' };
+      }
+    }
+
+    // 检测钱包
+    function detectWallet() {
+      const info = getWalletInfo();
+      const statusDiv = document.getElementById('wallet-status');
+      const detailsDiv = document.getElementById('wallet-details');
+
+      if (info.type === WalletType.OTHER) {
+        statusDiv.innerHTML = '❌ 未检测到钱包，请安装 Rabby 或 MetaMask';
+        statusDiv.style.background = 'rgba(239, 68, 68, 0.3)';
+      } else {
+        statusDiv.innerHTML = `✅ 检测到钱包: <strong>${info.name}</strong>`;
+        if (info.priority) {
+          statusDiv.innerHTML += ` <span class="wallet-badge">${info.priority}</span>`;
+        }
+        statusDiv.style.background = 'rgba(16, 185, 129, 0.3)';
+      }
+
+      detailsDiv.innerHTML = `
+                <p><strong>钱包类型:</strong> ${info.name}</p>
+                <p><strong>检测状态:</strong> ${info.type === WalletType.OTHER ? '未检测到' : '已检测到'}</p>
+                <p><strong>优先级:</strong> ${info.priority || '标准'}</p>
+                <p><strong>window.ethereum:</strong> ${window.ethereum ? '存在' : '不存在'}</p>
+                <p><strong>isRabby:</strong> ${window.ethereum?.isRabby ? '是' : '否'}</p>
+                <p><strong>isMetaMask:</strong> ${window.ethereum?.isMetaMask ? '是' : '否'}</p>
+            `;
+    }
+
+    // 连接钱包
+    async function connectWallet() {
+      const statusDiv = document.getElementById('connection-status');
+
+      if (!window.ethereum) {
+        statusDiv.innerHTML = '❌ 未检测到钱包，请安装 Rabby 或 MetaMask';
+        statusDiv.style.background = 'rgba(239, 68, 68, 0.3)';
+        return;
+      }
+
+      try {
+        statusDiv.innerHTML = '🔄 正在连接钱包...';
+        statusDiv.style.background = 'rgba(59, 130, 246, 0.3)';
+
+        const accounts = await window.ethereum.request({
+          method: 'eth_requestAccounts'
+        });
+
+        if (accounts && accounts.length > 0) {
+          const walletInfo = getWalletInfo();
+          statusDiv.innerHTML = `
+                        ✅ 钱包连接成功!<br>
+                        <strong>钱包类型:</strong> ${walletInfo.name}<br>
+                        <strong>地址:</strong> ${accounts[0].substring(0, 6)}...${accounts[0].substring(accounts[0].length - 4)}
+                    `;
+          statusDiv.style.background = 'rgba(16, 185, 129, 0.3)';
+        } else {
+          statusDiv.innerHTML = '❌ 用户拒绝了连接请求';
+          statusDiv.style.background = 'rgba(239, 68, 68, 0.3)';
+        }
+      } catch (error) {
+        console.error('连接钱包失败:', error);
+        statusDiv.innerHTML = `❌ 连接失败: ${error.message}`;
+        statusDiv.style.background = 'rgba(239, 68, 68, 0.3)';
+      }
+    }
+
+    // 页面加载时自动检测
+    window.addEventListener('load', () => {
+      // 等待钱包加载
+      setTimeout(() => {
+        detectWallet();
+      }, 1000);
+    });
+
+    // 监听钱包变化
+    if (window.ethereum) {
+      window.ethereum.on('accountsChanged', (accounts) => {
+        console.log('账户变化:', accounts);
+        detectWallet();
+      });
+    }
+  </script>
+</body>
+
+</html>
